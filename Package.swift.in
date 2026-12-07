@@ -1,0 +1,12 @@
+// swift-tools-version:5.9
+// Written by the release job: libwebrtc M__MILESTONE__, audio-focused GN args (see gn-args.txt).
+import PackageDescription
+
+let package = Package(
+    name: "WebRTC",
+    platforms: [.iOS(.v14)],
+    products: [.library(name: "WebRTC", targets: ["WebRTC"])],
+    targets: [
+        .binaryTarget(name: "WebRTC", url: "__URL__", checksum: "__SUM__"),
+    ]
+)

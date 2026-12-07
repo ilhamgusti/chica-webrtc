@@ -1,0 +1,90 @@
+name: build
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Publish a release (tag MILESTONE.0.REV from config.env)
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+      - name: Free disk
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost /usr/local/.ghcup
+          sudo mkdir -p /mnt/w && sudo chown "$USER" /mnt/w
+          df -h / /mnt
+      - name: Fetch WebRTC
+        run: scripts/fetch.sh android /mnt/w
+      - name: Build deps
+        run: sudo /mnt/w/src/build/install-build-deps.sh --no-prompt --no-chromeos-fonts --android || sudo /mnt/w/src/build/install-build-deps.sh --no-prompt --no-chromeos-fonts
+      - name: Build AAR
+        run: scripts/android.sh /mnt/w "$PWD/libwebrtc.aar"
+      - run: df -h / /mnt
+        if: always()
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: libwebrtc.aar
+
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+          df -h /
+      - name: Fetch WebRTC
+        run: scripts/fetch.sh ios "$HOME/w"
+      - name: Build xcframework
+        run: scripts/ios.sh "$HOME/w" "$PWD/WebRTC.xcframework.zip"
+      - run: df -h /
+        if: always()
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios
+          path: WebRTC.xcframework.zip
+
+  release:
+    needs: [android, ios]
+    if: inputs.release
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Tag, Package.swift, release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          . config.env
+          tag="$MILESTONE.0.$REV"
+          mv dist/libwebrtc.aar "dist/libwebrtc-$tag.aar"
+          url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/WebRTC.xcframework.zip"
+          sum=$(sha256sum dist/WebRTC.xcframework.zip | cut -d' ' -f1)
+          sed -e "s#__URL__#$url#" -e "s#__SUM__#$sum#" -e "s#__MILESTONE__#$MILESTONE#" Package.swift.in > Package.swift
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git add Package.swift
+          git commit -m "Package.swift: $tag"
+          git tag "$tag"
+          git push origin HEAD:main "$tag"
+          (cd dist && sha256sum * > SHA256SUMS)
+          {
+            echo "libwebrtc M$MILESTONE (branch-heads/$WEBRTC_BRANCH), GN args:"
+            echo '```'; grep -v '^#' gn-args.txt; echo '```'
+            echo '```'; unzip -l "dist/libwebrtc-$tag.aar"; ls -l dist; echo '```'
+          } > notes.md
+          gh release create "$tag" dist/* --title "libwebrtc $tag" --notes-file notes.md

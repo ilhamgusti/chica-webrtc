@@ -1,0 +1,12 @@
+# Audio-only by GN args alone (no source patches). One arg per line; '#' lines are skipped.
+# Video stays compiled where WebRTC links it unconditionally (VP8 on both platforms, dav1d on Android).
+rtc_libvpx_build_vp9=false
+enable_libaom=false
+rtc_include_dav1d_in_internal_decoder_factory=false
+rtc_use_h264=false
+rtc_enable_sctp=false
+rtc_enable_protobuf=false
+rtc_disable_trace_events=true
+rtc_build_examples=false
+rtc_build_tools=false
+symbol_level=0

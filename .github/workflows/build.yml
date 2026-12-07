@@ -71,7 +71,7 @@ jobs:
         run: |
           . config.env
           tag="$MILESTONE.0.$REV"
-          mv dist/libwebrtc.aar "dist/libwebrtc-$tag.aar"
+          mv dist/libwebrtc.aar "dist/libwebrtc-audio-$tag.aar"
           url="https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/WebRTC.xcframework.zip"
           sum=$(sha256sum dist/WebRTC.xcframework.zip | cut -d' ' -f1)
           sed -e "s#__URL__#$url#" -e "s#__SUM__#$sum#" -e "s#__MILESTONE__#$MILESTONE#" Package.swift.in > Package.swift
@@ -85,6 +85,6 @@ jobs:
           {
             echo "libwebrtc M$MILESTONE (branch-heads/$WEBRTC_BRANCH), GN args:"
             echo '```'; grep -v '^#' gn-args.txt; echo '```'
-            echo '```'; unzip -l "dist/libwebrtc-$tag.aar"; ls -l dist; echo '```'
+            echo '```'; unzip -l "dist/libwebrtc-audio-$tag.aar"; ls -l dist; echo '```'
           } > notes.md
           gh release create "$tag" dist/* --title "libwebrtc $tag" --notes-file notes.md

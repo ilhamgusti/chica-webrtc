@@ -4,7 +4,7 @@ libwebrtc builds for Chica's Nobar voice chat (audio only), made on GitHub Actio
 
 - Source: WebRTC at `branch-heads/$WEBRTC_BRANCH` (Chromium milestone `$MILESTONE`), set in `config.env`.
 - Size cut by GN args only (`gn-args.txt`), with no source patches: VP9, AV1 (libaom, dav1d where optional), SCTP data channels, protobuf and trace events are left out. VP8 stays, because WebRTC links it unconditionally.
-- Android: `libwebrtc-<tag>.aar` (classes.jar + `arm64-v8a`, `armeabi-v7a`), via `tools_webrtc/android/build_aar.py`.
+- Android: `libwebrtc-audio-<tag>.aar` (classes.jar + `arm64-v8a`, `armeabi-v7a`), via `tools_webrtc/android/build_aar.py`.
 - iOS: `WebRTC.xcframework.zip` (device arm64, simulator arm64), via `tools_webrtc/ios/build_ios_libs.py`, served to SwiftPM by this repo's `Package.swift`.
 
 ## Release
